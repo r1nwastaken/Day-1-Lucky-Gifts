@@ -1,0 +1,11 @@
+*.rbxl
+*.rbxlx
+*.rbxm
+*.rbxmx
+*.rbxl.lock
+*.rbxlx.lock
+
+/Packages/
+/DevPackages/
+
+sourcemap.json

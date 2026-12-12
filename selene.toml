@@ -1,0 +1,7 @@
+std = "roblox"
+
+[rules]
+shadowing = "warn"
+unused_variable = "warn"
+mixed_table = "warn"
+deprecated = "warn"
