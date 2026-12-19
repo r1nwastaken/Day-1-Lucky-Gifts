@@ -3,11 +3,18 @@
 const ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 const GiftConfig = require(ReplicatedStorage.Shared.GiftConfig)
+const GiftData = require(ReplicatedStorage.Shared.GiftData)
 const GiftRules = require(ReplicatedStorage.Shared.GiftRules)
 const Janitor = require(ReplicatedStorage.Packages.Janitor)
 const Observers = require(ReplicatedStorage.Packages.Observers)
 const Types = require(ReplicatedStorage.Shared.Types)
 const network = require(script.Parent.network)
+
+const random = Random.new()
+
+const function rng(): number
+	return random:NextNumber()
+end
 
 const function setupGift(gift: Types.LuckyGift)
 	const janitor = Janitor.new()
@@ -25,14 +32,17 @@ const function setupGift(gift: Types.LuckyGift)
 				return
 			end
 
+			const rarity = GiftRules.rollRarity(GiftData.RarityList, rng)
+			const coins = GiftRules.rollCoins(rarity.coins, rng)
+
 			nextOpenAt = now + GiftConfig.Cooldown
 			gift:SetAttribute(GiftConfig.NextOpenAtAttribute, nextOpenAt)
 			prompt.Enabled = false
 			network.GiftOpened.FireAll({
 				gift = gift,
 				opener = player,
-				rarity = GiftConfig.Reward.rarity,
-				coins = GiftConfig.Reward.coins,
+				rarity = rarity.id,
+				coins = coins,
 			})
 
 			janitor:Add(

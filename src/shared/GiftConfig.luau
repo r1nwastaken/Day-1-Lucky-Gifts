@@ -12,9 +12,6 @@ const GiftConfig = {
 	-- Attribute of a gift with the server time of its next opening
 	NextOpenAtAttribute = "NextOpenAt",
 
-	-- Every gift shows this reward until the server rolls rarities
-	Reward = { rarity = "legendary", coins = 500 },
-
 	-- The gift hops from side to side while the prompt is held
 	ShakeAnimation = {
 		-- Strength of the first hop, the last one has 1
