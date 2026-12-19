@@ -1,1 +1,5 @@
-print("Hello world, from server!")
+--!strict
+
+const GiftService = require(script.GiftService)
+
+GiftService.start()
