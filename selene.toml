@@ -1,3 +1,4 @@
+exclude = ["src/client/network.luau", "src/server/network.luau"]
 std = "roblox"
 
 [rules]

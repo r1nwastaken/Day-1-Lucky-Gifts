@@ -1,0 +1,16 @@
+option ServerOutput = "../src/server/network.luau"
+option ClientOutput = "../src/client/network.luau"
+
+struct GiftOpening {
+	gift: Instance(Model),
+	opener: Instance(Player),
+	rarity: string(1..20),
+	coins: u32,
+}
+
+event GiftOpened {
+	From: Server,
+	Type: Reliable,
+	Call: ManySync,
+	Data: GiftOpening,
+}
