@@ -37,6 +37,8 @@ export type Props = {
 	starts: Starts,
 	-- Where the coins fly, relative to the parent
 	getTarget: () -> Vector2,
+	-- Runs for every coin
+	onCoinLanded: () -> (),
 	-- The first coin of the group has arrived, then the last one
 	onFirstLanded: (id: number) -> (),
 	onAllLanded: (id: number) -> (),
@@ -124,6 +126,7 @@ const function FlyingCoins(props: Props)
 			coin.onLanded = function()
 				inAir -= 1
 				pool.release(coin)
+				props.onCoinLanded()
 
 				if index == 1 then
 					props.onFirstLanded(id)

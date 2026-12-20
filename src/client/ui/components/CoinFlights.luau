@@ -7,6 +7,8 @@ const ReactCharm = require(ReplicatedStorage.Packages.ReactCharm)
 
 const CoinFlightStore = require(script.Parent.Parent.Parent.state.CoinFlightStore)
 const FlyingCoins = require(script.Parent.FlyingCoins)
+const SoundController = require(script.Parent.Parent.Parent.SoundController)
+const SoundData = require(ReplicatedStorage.Shared.SoundData)
 
 const e = React.createElement
 
@@ -16,6 +18,10 @@ export type Props = {
 	-- The image the coins fly to
 	targetRef: Ref,
 }
+
+const function playTick()
+	SoundController.playRandom(SoundData.CounterTick)
+end
 
 -- Fills its parent, which has to cover the whole screen.
 const function CoinFlights(props: Props)
@@ -51,6 +57,7 @@ const function CoinFlights(props: Props)
 		Coins = e(FlyingCoins, {
 			starts = starts,
 			getTarget = getTarget,
+			onCoinLanded = playTick,
 			onFirstLanded = CoinFlightStore.land,
 			onAllLanded = CoinFlightStore.remove,
 		}),

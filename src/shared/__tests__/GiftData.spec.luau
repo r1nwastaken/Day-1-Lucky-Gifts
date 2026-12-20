@@ -20,10 +20,11 @@ describe("RarityList", function()
 		expect(total).toBe(100)
 	end)
 
-	it("has a name and a color for every rarity", function()
+	it("has a name, a color and a jingle for every rarity", function()
 		for _, rarity in GiftData.RarityList do
 			expect(#rarity.name > 0).toBe(true)
 			expect(typeof(rarity.color)).toBe("Color3")
+			expect(#rarity.jingle.id > 0).toBe(true)
 		end
 	end)
 end)

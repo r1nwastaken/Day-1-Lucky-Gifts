@@ -39,6 +39,19 @@ const function fadeOut(volume: number, fadeStart: number): NumberSequence
 	})
 end
 
+-- The same file for every rarity until each has its own: the rarer the gift, the higher it plays
+const function createJingle(playbackSpeed: number): Sound
+	return {
+		id = Assets.sounds.jingle_appears,
+		volume = 0.7,
+		playbackSpeed = playbackSpeed,
+		speedVariation = 0,
+		minDistance = MIN_DISTANCE,
+		maxDistance = MAX_DISTANCE,
+	}
+end
+
+-- A list with several sounds plays a random one of them. An empty list is silent: its files aren't made yet.
 const SoundData = {
 	GiftOpen = {
 		id = Assets.sounds.gift_open_01,
@@ -110,15 +123,28 @@ const SoundData = {
 		},
 	} :: { Sound },
 
-	-- Plays when the label with the rarity appears
-	RewardAppear = {
-		id = Assets.sounds.jingle_appears,
-		volume = 0.7,
-		playbackSpeed = 1,
-		speedVariation = 0,
-		minDistance = MIN_DISTANCE,
-		maxDistance = MAX_DISTANCE,
-	} :: Sound,
+	-- The side ribbons snap
+	RibbonTear = {} :: { Sound },
+
+	-- Coins burst out of the gift
+	CoinBurst = {} :: { Sound },
+
+	-- One for every rarity, see GiftData
+	Jingles = {
+		common = createJingle(0.9),
+		rare = createJingle(1),
+		epic = createJingle(1.1),
+		legendary = createJingle(1.2),
+	},
+
+	-- The whoosh of the reward label
+	LabelAppear = {} :: { Sound },
+
+	-- A flying coin reaches the counter; plays without a position
+	CounterTick = {} :: { Sound },
+
+	-- The cooldown of a gift is over
+	GiftReady = {} :: { Sound },
 
 	-- One of them plays for the whole firework show, so they are as long as Firework.ShowTime in GiftConfig
 	Fireworks = {

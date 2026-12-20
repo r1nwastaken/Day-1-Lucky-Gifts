@@ -89,8 +89,12 @@ const function play(data: SoundData.Sound, options: Options?): Sound
 	return sound
 end
 
--- Plays one of the sounds, picked at random.
-const function playRandom(variants: { SoundData.Sound }, options: Options?): Sound
+-- Plays one of the sounds, picked at random. Returns nil if there are none.
+const function playRandom(variants: { SoundData.Sound }, options: Options?): Sound?
+	if #variants == 0 then
+		return nil
+	end
+
 	return play(variants[random:NextInteger(1, #variants)], options)
 end
 
