@@ -94,6 +94,21 @@ describe("rollRarity", function()
 	end)
 end)
 
+describe("nextRarity", function()
+	it("gives the forced rarity once, then the weights decide again", function()
+		const legendary = GiftData.Rarities.legendary
+		-- Without a forced rarity this is always common
+		const rng = always(0)
+
+		const first, forcedAfterFirst = GiftRules.nextRarity(RARITIES, legendary, rng)
+		const second, forcedAfterSecond = GiftRules.nextRarity(RARITIES, forcedAfterFirst, rng)
+
+		expect(first.id).toBe("legendary")
+		expect(second.id).toBe("common")
+		expect(forcedAfterSecond).toBe(nil)
+	end)
+end)
+
 describe("rollCoins", function()
 	it("gives both ends of the range", function()
 		for _, rarity in RARITIES do

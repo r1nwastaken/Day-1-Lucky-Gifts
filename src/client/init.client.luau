@@ -1,5 +1,6 @@
 --!strict
 
+const CommandController = require(script.CommandController)
 const GiftController = require(script.GiftController)
 const GiftEffectsController = require(script.GiftEffectsController)
 const GiftSoundController = require(script.GiftSoundController)
@@ -13,3 +14,5 @@ GiftSoundController.start()
 PromptController.start()
 RewardController.start()
 SyncController.start()
+-- Last, because it waits for the server
+CommandController.start()
