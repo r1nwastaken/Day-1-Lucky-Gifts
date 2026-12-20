@@ -12,4 +12,12 @@ sourcemap.json
 
 /.jest-roblox/
 
-assets_raw/
+/node_modules/
+
+# Only the sources of what is in the game
+/assets_raw/**
+!/assets_raw/**/
+!/assets_raw/aseprite/coin.aseprite
+!/assets_raw/blender/lucky_gift.blend
+!/assets_raw/krita/firework lucky gift.kra
+!/assets_raw/krita/sparkle lucky gift ui.kra
