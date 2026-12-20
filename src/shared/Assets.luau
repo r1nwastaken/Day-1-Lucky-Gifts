@@ -2,7 +2,10 @@
 -- It is not intended for manual editing.
 local Assets = {
 	images = {
+		coin = "rbxasset://.asphalt-day-1/72d24cdfd407daec9f1f591219cc21bc46b56eb438234a4df70c774445ba2c4e.png",
+		["coin-Sheet"] = "rbxasset://.asphalt-day-1/a69354afe1613f331037f2751f52e3cd593db106c1d85bf5a7c0ae982dca2015.png",
 		["firework lucky gift"] = "rbxasset://.asphalt-day-1/ad377c69999fc08f3124d5578c7329ec0e88cc58704cef8712d2ef15a4fc0b46.png",
+		luckygift_wrap_01 = "rbxasset://.asphalt-day-1/fac37810ba02d9ff37ddf5aa9c09cb45e3f7797c4ef473df5d8fee7d845f14f7.png",
 		["sparkle lucky gift ui"] = "rbxasset://.asphalt-day-1/9016a7c33249c3a25db0dc64fec0496f1617be984ef8ad424ba4589b4f866694.png",
 	},
 	sounds = {

@@ -52,7 +52,7 @@ const GiftConfig = {
 		SpinSpeed = 400,
 
 		-- Seconds
-		RestTime = 1.5,
+		RestTime = 5.5,
 		FadeOutTime = 0.5,
 		FadeInTime = 0.4,
 	},

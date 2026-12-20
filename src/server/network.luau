@@ -175,10 +175,23 @@ function SerdesFunctions.WriteEVENT_GiftOpened(Value: { gift: Model, opener: Pla
 	buffer.writeu32(SendBuffer, BLOCK_START + 2, Value.coins)
 end
 
+function SerdesFunctions.WriteEVENT_StateSynced(Value: any): ()
+	-- Allocate BLOCK: 1 bytes
+	local BLOCK_START = Allocate(1)
+	buffer.writeu8(SendBuffer, BLOCK_START + 0, 1)
+	table.insert(SendInstances, if Value == nil then Null else Value)
+end
+
 if not RunService:IsRunning() then
 	local NOOP = function() end
 	local Returns = table.freeze({
 	GiftOpened = {
+		Fire = NOOP,
+		FireAll = NOOP,
+		FireList = NOOP,
+		FireExcept = NOOP
+	},
+	StateSynced = {
 		Fire = NOOP,
 		FireAll = NOOP,
 		FireList = NOOP,
@@ -303,6 +316,52 @@ local Returns = table.freeze({
 		FireExcept = function(Except: Player, Value: { gift: Model, opener: Player, rarity: string, coins: number }): ()
 			Load()
 			SerdesFunctions.WriteEVENT_GiftOpened(Value)
+			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
+			for _, Player in Players:GetPlayers() do
+				if Player == Except then
+					continue
+				end
+				Load(PlayersMap[Player])
+				local Position = Allocate(Size)
+				buffer.copy(SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #SendInstances + 1, SendInstances)
+				PlayersMap[Player] = Save()
+			end
+		end,
+	},
+	StateSynced = {
+		Fire = function(Player: Player, Value: any): ()
+			Load(PlayersMap[Player])
+			SerdesFunctions.WriteEVENT_StateSynced(Value)
+			PlayersMap[Player] = Save()
+		end,
+		FireAll = function(Value: any): ()
+			Load()
+			SerdesFunctions.WriteEVENT_StateSynced(Value)
+			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
+			for _, Player in Players:GetPlayers() do
+				Load(PlayersMap[Player])
+				local Position = Allocate(Size)
+				buffer.copy(SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #SendInstances + 1, SendInstances)
+				PlayersMap[Player] = Save()
+			end
+		end,
+		FireList = function(List: {Player}, Value: any): ()
+			Load()
+			SerdesFunctions.WriteEVENT_StateSynced(Value)
+			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
+			for _, Player in List do
+				Load(PlayersMap[Player])
+				local Position = Allocate(Size)
+				buffer.copy(SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #SendInstances + 1, SendInstances)
+				PlayersMap[Player] = Save()
+			end
+		end,
+		FireExcept = function(Except: Player, Value: any): ()
+			Load()
+			SerdesFunctions.WriteEVENT_StateSynced(Value)
 			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
 			for _, Player in Players:GetPlayers() do
 				if Player == Except then

@@ -17,10 +17,14 @@ const DEFAULT_PROPS: PickUpProps.Props = {
 	TextScaled = true,
 }
 
+-- Takes the properties of a TextLabel and `outlineColor`.
 const function Label(props: PickUpProps.Props)
-	return e("TextLabel", PickUpProps(DEFAULT_PROPS, props), {
+	const labelProps = PickUpProps(DEFAULT_PROPS, props)
+	labelProps.outlineColor = nil
+
+	return e("TextLabel", labelProps, {
 		Outline = e("UIStroke", {
-			Color = Theme.Colors.Outline,
+			Color = props.outlineColor or Theme.Colors.Outline,
 			StrokeSizingMode = Enum.StrokeSizingMode.ScaledSize,
 			Thickness = Theme.TextOutlineThickness,
 		}),
