@@ -8,7 +8,6 @@ const PickUpProps = require(script.Parent.Parent.Parent.utilities.PickUpProps)
 
 const DEFAULT_PROPS: PickUpProps.Props = {
 	Name = "ScreenGui",
-	IgnoreGuiInset = true,
 	ResetOnSpawn = false,
 	Enabled = true,
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
