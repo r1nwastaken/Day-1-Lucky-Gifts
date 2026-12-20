@@ -52,6 +52,7 @@ return UILabs.CreateReactStory({
 		getTarget = function()
 			return TARGET
 		end,
+		onCoinLanded = function() end,
 		onFirstLanded = function() end,
 		onAllLanded = remove,
 	})

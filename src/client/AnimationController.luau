@@ -8,7 +8,8 @@ const Janitor = require(ReplicatedStorage.Packages.Janitor)
 -- Starts a tween that is cancelled together with the animation. It doesn't wait for the tween to end.
 export type PlayTween = (instance: Instance, tweenInfo: TweenInfo, goals: { [string]: any }) -> ()
 
--- Steps of the animation, with `task.wait` between them. It has to return only when its last tween is over.
+-- Steps of the animation, with `task.wait` between them. It has to return only when its last tween is over;
+-- one that repeats forever never returns.
 export type Animation = (playTween: PlayTween) -> ()
 
 const janitors: { [Instance]: typeof(Janitor.new()) } = {}

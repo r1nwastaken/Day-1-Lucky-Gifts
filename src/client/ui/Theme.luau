@@ -11,6 +11,7 @@ const Theme = {
 		Outline = Color3.fromRGB(56, 12, 32),
 		Red = Color3.fromRGB(240, 48, 72),
 		Snow = Color3.fromRGB(245, 250, 255),
+		White = Color3.new(1, 1, 1),
 	},
 
 	Fonts = {

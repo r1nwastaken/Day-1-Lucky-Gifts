@@ -1,5 +1,24 @@
 --!strict
 
+-- Properties of a ParticleEmitter. Size is the size of the drawing in studs, see EffectImages.
+type Particles = { [string]: any }
+
+-- Fully visible, then fades out
+const FADE_OUT = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 0),
+	NumberSequenceKeypoint.new(0.6, 0),
+	NumberSequenceKeypoint.new(1, 1),
+})
+
+-- Grows from nothing and shrinks back
+const function growAndShrink(size: number): NumberSequence
+	return NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(0.3, size),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+end
+
 const GiftConfig = {
 	-- CollectionService tag of the gift models
 	Tag = "Gift",
@@ -19,6 +38,31 @@ const GiftConfig = {
 		-- Openings per second after that
 		RefillRate = 1,
 	},
+
+	-- The gift floats up and down while nobody opens it
+	IdleAnimation = {
+		-- Studs
+		BobHeight = 0.25,
+		-- Seconds up and down again
+		Period = 2,
+	},
+
+	-- Come off a gift that is ready to open
+	IdleSparkles = {
+		Color = ColorSequence.new(Color3.fromRGB(255, 244, 190)),
+		Lifetime = NumberRange.new(0.8, 1.4),
+		LightEmission = 1,
+		LightInfluence = 0,
+		-- Per second
+		Rate = 2.5,
+		Rotation = NumberRange.new(-45, 45),
+		RotSpeed = NumberRange.new(-60, 60),
+		Shape = Enum.ParticleEmitterShape.Box,
+		ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface,
+		Size = growAndShrink(0.6),
+		Speed = NumberRange.new(0.5, 1.5),
+		Transparency = FADE_OUT,
+	} :: Particles,
 
 	-- The gift hops from side to side while the prompt is held
 	ShakeAnimation = {
@@ -65,6 +109,127 @@ const GiftConfig = {
 		FadeInTime = 0.4,
 	},
 
+	-- The side ribbons snap once the gift opens, fly apart and come back together with the lid
+	RibbonAnimation = {
+		-- Studs per second, away from the box and up
+		SideSpeed = NumberRange.new(14, 22),
+		UpSpeed = NumberRange.new(16, 24),
+		-- How hard the ribbons are pulled down, see LidAnimation
+		Gravity = 60,
+		-- Degrees per second
+		SpinSpeed = 900,
+
+		-- Seconds in the air before they fade, so that they are gone by the time they reach the floor
+		FlyTime = 0.5,
+		FadeOutTime = 0.3,
+	},
+
+	-- Bursts out of the gift once it opens. How many particles there are is in GiftData.
+	OpeningBurst = {
+		Coins = {
+			Acceleration = Vector3.new(0, -50, 0),
+			Drag = 1,
+			Lifetime = NumberRange.new(0.6, 1),
+			LightInfluence = 0,
+			Rotation = NumberRange.new(-180, 180),
+			RotSpeed = NumberRange.new(-200, 200),
+			Size = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.9),
+				NumberSequenceKeypoint.new(0.6, 0.9),
+				NumberSequenceKeypoint.new(1, 0.3),
+			}),
+			Speed = NumberRange.new(18, 30),
+			SpreadAngle = Vector2.new(35, 35),
+			Transparency = FADE_OUT,
+		} :: Particles,
+
+		Confetti = {
+			Acceleration = Vector3.new(0, -12, 0),
+			Drag = 3,
+			Lifetime = NumberRange.new(1.5, 2.5),
+			LightInfluence = 0,
+			Rotation = NumberRange.new(-180, 180),
+			RotSpeed = NumberRange.new(-400, 400),
+			Size = NumberSequence.new(0.5),
+			Speed = NumberRange.new(15, 25),
+			SpreadAngle = Vector2.new(60, 60),
+			Transparency = FADE_OUT,
+		} :: Particles,
+		-- The confetti is split evenly between them
+		ConfettiColors = {
+			Color3.fromRGB(240, 48, 72),
+			Color3.fromRGB(46, 204, 113),
+			Color3.fromRGB(255, 200, 40),
+			Color3.fromRGB(245, 250, 255),
+			Color3.fromRGB(56, 148, 255),
+		},
+
+		-- Snowflakes and sparkles, half of the particles each
+		Glints = {
+			Lifetime = NumberRange.new(0.3, 0.6),
+			LightEmission = 1,
+			LightInfluence = 0,
+			Rotation = NumberRange.new(-180, 180),
+			RotSpeed = NumberRange.new(-90, 90),
+			Size = growAndShrink(1),
+			Speed = NumberRange.new(6, 12),
+			SpreadAngle = Vector2.new(180, 180),
+			Transparency = FADE_OUT,
+		} :: Particles,
+	},
+
+	-- Turn behind the gift for as long as the reward label is shown
+	Rays = {
+		-- Studs across, and how far behind the gift
+		Size = 14,
+		Distance = 3,
+		-- Degrees per second
+		SpinSpeed = 30,
+		Transparency = 0.3,
+	},
+
+	-- Outline of the open box
+	Highlight = {
+		-- Seconds
+		FadeTime = 0.6,
+	},
+
+	ScreenFlash = {
+		StartTransparency = 0.5,
+		-- Seconds, and a Ripple easing name
+		FadeTime = 0.25,
+		Easing = "quadOut",
+	},
+
+	-- A copy of the star of the tree flies out of the gift to its place on the treetop
+	TreeStar = {
+		-- Name of the part in the workspace; without it there is no star
+		PartName = "FestiveTreeStar",
+		-- Seconds
+		FlyTime = 1.2,
+		-- Studs the path bends up over the gift
+		ArcHeight = 18,
+		-- Size at the start, 1 is the size of the star on the tree
+		StartScale = 0.25,
+		-- Full turns on the way
+		Spins = 3,
+
+		Trail = {
+			Color = ColorSequence.new(Color3.fromRGB(255, 200, 50)),
+			Lifetime = NumberRange.new(0.4, 0.8),
+			LightEmission = 1,
+			LightInfluence = 0,
+			Rate = 60,
+			Rotation = NumberRange.new(-180, 180),
+			Size = growAndShrink(1),
+			Speed = NumberRange.new(1, 4),
+			SpreadAngle = Vector2.new(180, 180),
+			Transparency = FADE_OUT,
+		} :: Particles,
+		-- Particles that burst off the treetop
+		ArrivalParticles = 25,
+	},
+
 	-- Goes off around the reward label once the gift opens. The colors are in GiftData, a range for every rarity.
 	Firework = {
 		-- Seconds from the first burst to the last one, and between two bursts
@@ -93,8 +258,8 @@ const GiftConfig = {
 
 		-- Seconds
 		Lifetime = NumberRange.new(0.8, 1.4),
-		-- Studs, from the start to the end of the lifetime. The drawing fills a third of its image, so 3 looks like 1.
-		Size = NumberSequence.new(3, 0),
+		-- Studs, from the start to the end of the lifetime
+		Size = NumberSequence.new(1, 0),
 		-- 1 glows the most, but washes the color out on a bright background
 		LightEmission = 0.5,
 		Orientation = Enum.ParticleOrientation.VelocityParallel,

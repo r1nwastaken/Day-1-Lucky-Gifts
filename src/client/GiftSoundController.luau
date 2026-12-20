@@ -6,10 +6,12 @@ const Janitor = require(ReplicatedStorage.Packages.Janitor)
 const Observers = require(ReplicatedStorage.Packages.Observers)
 
 const GiftConfig = require(ReplicatedStorage.Shared.GiftConfig)
+const GiftData = require(ReplicatedStorage.Shared.GiftData)
 const SoundController = require(script.Parent.SoundController)
 const SoundData = require(ReplicatedStorage.Shared.SoundData)
 const Types = require(ReplicatedStorage.Shared.Types)
 const network = require(script.Parent.network)
+const observeCooldown = require(script.Parent.observeCooldown)
 
 const function setupGift(gift: Types.LuckyGift)
 	const prompt = gift.prompt.ProximityPrompt
@@ -18,7 +20,12 @@ const function setupGift(gift: Types.LuckyGift)
 
 	janitor:Add(
 		prompt.PromptButtonHoldBegan:Connect(function()
-			janitor:Add(SoundController.playRandom(SoundData.GiftHold, options), "Destroy", "Hold")
+			const hold = SoundController.playRandom(SoundData.GiftHold, options)
+
+			if hold then
+				janitor:Add(hold, "Destroy", "Hold")
+			end
+
 			janitor:Add(SoundController.play(SoundData.GiftShake, options), "Destroy", "Shake")
 		end),
 		"Disconnect"
@@ -47,9 +54,19 @@ const function setupGift(gift: Types.LuckyGift)
 			if opening.gift == gift then
 				SoundController.play(SoundData.GiftOpen, options)
 				SoundController.playRandom(SoundData.LidOpen, options)
-				SoundController.play(SoundData.RewardAppear, options)
+				SoundController.playRandom(SoundData.RibbonTear, options)
+				SoundController.playRandom(SoundData.CoinBurst, options)
+				SoundController.playRandom(SoundData.LabelAppear, options)
+				SoundController.play(GiftData.Rarities[opening.rarity].jingle, options)
 				SoundController.playRandom(SoundData.Fireworks, options)
 			end
+		end),
+		true
+	)
+
+	janitor:Add(
+		observeCooldown(gift, function() end, function()
+			SoundController.playRandom(SoundData.GiftReady, options)
 		end),
 		true
 	)

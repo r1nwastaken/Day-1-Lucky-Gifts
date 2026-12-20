@@ -7,6 +7,7 @@ const ReactCharm = require(ReplicatedStorage.Packages.ReactCharm)
 
 const GiftConfig = require(ReplicatedStorage.Shared.GiftConfig)
 const GiftData = require(ReplicatedStorage.Shared.GiftData)
+const Rays = require(script.Parent.Rays)
 const RewardLabel = require(script.Parent.RewardLabel)
 const RewardStore = require(script.Parent.Parent.Parent.state.RewardStore)
 const Theme = require(script.Parent.Parent.Theme)
@@ -18,6 +19,7 @@ const Billboard = UIComponents.Billboard
 const e = React.createElement
 
 const ANIMATION = GiftConfig.RewardAnimation
+const RAYS = GiftConfig.Rays
 
 type Props = {
 	id: number,
@@ -48,7 +50,7 @@ const function RewardBillboard(props: Props)
 		end
 	end, {})
 
-	return e(Billboard, {
+	const label = e(Billboard, {
 		Adornee = reward.gift.Box,
 		-- Starts inside the box, so the walls have to cover it
 		AlwaysOnTop = false,
@@ -64,6 +66,20 @@ const function RewardBillboard(props: Props)
 			isShown = isShown,
 			onHidden = onHidden,
 		}),
+	})
+	const rays = e(Billboard, {
+		Adornee = reward.gift.Box,
+		-- Behind the gift, so the gift has to cover it
+		AlwaysOnTop = false,
+		Size = UDim2.fromScale(RAYS.Size, RAYS.Size),
+		StudsOffset = Vector3.zAxis * -RAYS.Distance,
+	}, {
+		Rays = e(Rays, { color = rarity.color, isShown = isShown }),
+	})
+
+	return e(React.Fragment, nil, {
+		Label = label,
+		Rays = if rarity.hasRays then rays else nil,
 	})
 end
 

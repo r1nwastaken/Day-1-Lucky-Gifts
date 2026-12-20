@@ -1,11 +1,11 @@
 --!strict
 
-const ContentProvider = game:GetService("ContentProvider")
 const ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-const Assets = require(ReplicatedStorage.Shared.Assets)
+const EffectImages = require(ReplicatedStorage.Shared.EffectImages)
 const GiftConfig = require(ReplicatedStorage.Shared.GiftConfig)
 const GiftData = require(ReplicatedStorage.Shared.GiftData)
+const createEmitter = require(script.Parent.Parent.utilities.createEmitter)
 const randomInRange = require(script.Parent.Parent.utilities.randomInRange)
 
 type Burst = {
@@ -23,27 +23,19 @@ const CONFIG = GiftConfig.Firework
 const LABEL_HEIGHT = GiftConfig.RewardAnimation.RiseHeight
 -- Changing the color of an emitter recolors its living particles, so a burst is reused only after they are gone
 const POOL_SIZE = math.ceil(CONFIG.Lifetime.Max / CONFIG.BurstInterval.Min) + 1
-const TEXTURE = Assets.images["firework lucky gift"]
+
+const PARTICLES = {
+	Acceleration = CONFIG.Acceleration,
+	Drag = CONFIG.Drag,
+	Lifetime = CONFIG.Lifetime,
+	LightEmission = CONFIG.LightEmission,
+	Orientation = CONFIG.Orientation,
+	Size = CONFIG.Size,
+	Speed = CONFIG.Speed,
+	SpreadAngle = CONFIG.SpreadAngle,
+}
 
 const random = Random.new()
-
-const function createEmitter(parent: Attachment): ParticleEmitter
-	const emitter = Instance.new("ParticleEmitter")
-
-	emitter.Acceleration = CONFIG.Acceleration
-	emitter.Drag = CONFIG.Drag
-	emitter.Enabled = false
-	emitter.Lifetime = CONFIG.Lifetime
-	emitter.LightEmission = CONFIG.LightEmission
-	emitter.Orientation = CONFIG.Orientation
-	emitter.Size = CONFIG.Size
-	emitter.Speed = CONFIG.Speed
-	emitter.SpreadAngle = CONFIG.SpreadAngle
-	emitter.Texture = TEXTURE
-	emitter.Parent = parent
-
-	return emitter
-end
 
 -- An emitter gives all of its particles the same color, so a burst is split between several of them.
 const function createBurst(parent: BasePart): Burst
@@ -53,7 +45,7 @@ const function createBurst(parent: BasePart): Burst
 	attachment.Parent = parent
 
 	for _ = 1, CONFIG.ColorCount do
-		table.insert(emitters, createEmitter(attachment))
+		table.insert(emitters, createEmitter(attachment, EffectImages.Firework, PARTICLES))
 	end
 
 	return { attachment = attachment, emitters = emitters }
@@ -84,11 +76,6 @@ const function createFirework(parent: BasePart): Firework
 	for _ = 1, POOL_SIZE do
 		table.insert(bursts, createBurst(parent))
 	end
-
-	-- Otherwise the first burst can be over before its texture is loaded
-	task.spawn(function()
-		ContentProvider:PreloadAsync({ bursts[1].emitters[1] :: Instance })
-	end)
 
 	const function play(colors: GiftData.ColorRange)
 		const endsAt = os.clock() + CONFIG.ShowTime
