@@ -1,9 +1,12 @@
 --!strict
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Assets = require(ReplicatedStorage.Shared.Assets)
 const useSpring = require(script.Parent.utilities.useSpring)
 
 const Theme = {
 	Colors = {
+		Black = Color3.new(0, 0, 0),
 		Gold = Color3.fromRGB(255, 184, 28),
 		Outline = Color3.fromRGB(56, 12, 32),
 		Red = Color3.fromRGB(240, 48, 72),
@@ -12,7 +15,22 @@ const Theme = {
 
 	Fonts = {
 		Body = Enum.Font.FredokaOne,
+		Pixel = Enum.Font.Arcade,
 		Title = Enum.Font.LuckiestGuy,
+	},
+
+	Images = {
+		Coin = Assets.images["coin-Sheet"],
+	},
+
+	-- The coin image has all frames in a row, the coin rests on the last one
+	CoinSpin = {
+		-- Pixels
+		FrameSize = Vector2.new(128, 128),
+		FrameCount = 6,
+		FramesPerSecond = 12,
+		-- How many times the coin spins when the number goes up
+		Spins = 9,
 	},
 
 	-- Lighter at the top: multiplies the color of the panel it is on
@@ -26,6 +44,8 @@ const Theme = {
 	MinTextSize = 9,
 
 	Springs = {
+		-- Numbers counting up: a lower frequency is slower
+		Count = { frequency = 0.5, dampingRatio = 1 } :: useSpring.SpringOptions,
 		Enter = { frequency = 2.5, dampingRatio = 0.5 } :: useSpring.SpringOptions,
 		Exit = { frequency = 4, dampingRatio = 1 } :: useSpring.SpringOptions,
 		Press = { frequency = 6, dampingRatio = 0.4 } :: useSpring.SpringOptions,

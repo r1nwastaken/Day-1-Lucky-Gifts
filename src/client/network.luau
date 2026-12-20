@@ -162,6 +162,8 @@ local SerdesEvent = "?"
 local SerdesThread: thread?
 Events.Reliable[0] = {}
 Queue.Reliable[0] = table.create(256)
+Events.Reliable[1] = {}
+Queue.Reliable[1] = table.create(256)
 export type GiftOpening = { gift: Model, opener: Player, rarity: string, coins: number }
 function SerdesFunctions.ReadEVENT_GiftOpened(): ({ gift: Model, opener: Player, rarity: string, coins: number })
 	-- Read BLOCK: 5 bytes
@@ -183,10 +185,19 @@ function SerdesFunctions.ReadEVENT_GiftOpened(): ({ gift: Model, opener: Player,
 	return Value
 end
 
+function SerdesFunctions.ReadEVENT_StateSynced(): (any)
+	RecieveInstanceCursor += 1
+	local Value = RecieveInstances[RecieveInstanceCursor]
+	return Value
+end
+
 if not RunService:IsRunning() then
 	local NOOP = function() end
 	local Returns = table.freeze({
 	GiftOpened = {
+		On = NOOP
+	},
+	StateSynced = {
 		On = NOOP
 	},
 	})
@@ -244,6 +255,19 @@ Reliable.OnClientEvent:Connect(function(Buffer: buffer, Instances: {Instance})
 				end
 				table.insert(Queue.Reliable[0], {Value} :: {any})
 			end
+		elseif Index == 1 then
+			local Value: any = SerdesFunctions.ReadEVENT_StateSynced()
+			if #Events.Reliable[1] > 0 then
+				for _, Listener in Events.Reliable[1] do
+					SerdesEvent = "StateSynced"
+					Listener(Value)
+				end
+			else
+				if #Queue.Reliable[1] > 256 then
+					warn("[Blink]: Event queue of \"StateSynced\" exceeded 256, did you forget to implement a listener?")
+				end
+				table.insert(Queue.Reliable[1], {Value} :: {any})
+			end
 		end
 	end
 end)
@@ -280,6 +304,21 @@ local Returns = table.freeze({
 				local Index = table.find(Events.Reliable[0], Listener)
 				if Index ~= nil then
 					table.remove(Events.Reliable[0], Index)
+				end
+			end
+		end
+	},
+	StateSynced = {
+		On = function(Listener: (Value: any) -> ()): () -> ()
+			table.insert(Events.Reliable[1], Listener)
+			for Index, Arguments in Queue.Reliable[1] do
+				Listener(table.unpack(Arguments))
+			end
+			Queue.Reliable[1] = {}
+			return function (): ()
+				local Index = table.find(Events.Reliable[1], Listener)
+				if Index ~= nil then
+					table.remove(Events.Reliable[1], Index)
 				end
 			end
 		end

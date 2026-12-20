@@ -14,3 +14,11 @@ event GiftOpened {
 	Call: ManySync,
 	Data: GiftOpening,
 }
+
+-- State updates of CharmSync
+event StateSynced {
+	From: Server,
+	Type: Reliable,
+	Call: ManySync,
+	Data: unknown,
+}

@@ -2,6 +2,7 @@
 
 const ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+const CoinService = require(script.Parent.CoinService)
 const GiftConfig = require(ReplicatedStorage.Shared.GiftConfig)
 const GiftData = require(ReplicatedStorage.Shared.GiftData)
 const GiftRules = require(ReplicatedStorage.Shared.GiftRules)
@@ -28,7 +29,7 @@ const function setupGift(gift: Types.LuckyGift)
 			const now = workspace:GetServerTimeNow()
 
 			-- An exploiter can fire the prompt at any moment, even when it is disabled
-			if not GiftRules.canOpen(now, nextOpenAt) then
+			if not GiftRules.canOpen(now, nextOpenAt) or not CoinService.isReady(player) then
 				return
 			end
 
@@ -38,6 +39,7 @@ const function setupGift(gift: Types.LuckyGift)
 			nextOpenAt = now + GiftConfig.Cooldown
 			gift:SetAttribute(GiftConfig.NextOpenAtAttribute, nextOpenAt)
 			prompt.Enabled = false
+			CoinService.give(player, coins)
 			network.GiftOpened.FireAll({
 				gift = gift,
 				opener = player,
