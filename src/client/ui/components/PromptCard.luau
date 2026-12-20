@@ -40,6 +40,20 @@ const function isPress(input: InputObject): boolean
 	return input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1
 end
 
+-- InputEnded of the card isn't enough: the camera moves during the hold, so the card can slide away from the finger.
+const function onRelease(input: InputObject, callback: () -> ())
+	local connection: RBXScriptConnection
+
+	connection = input:GetPropertyChangedSignal("UserInputState"):Connect(function()
+		const state = input.UserInputState
+
+		if state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel then
+			connection:Disconnect()
+			callback()
+		end
+	end)
+end
+
 const function PromptCard(props: Props)
 	const appear = useAppear(props.isShown, Theme.Springs.Enter, props.onHidden)
 	const hold = useHold(props.isHolding, props.holdDuration, ANIMATION.Easing, RELEASE_SPRING)
@@ -61,13 +75,16 @@ const function PromptCard(props: Props)
 		ZIndex = 2,
 
 		[React.Event.InputBegan] = function(_, input: InputObject)
-			if props.onPressBegan and isPress(input) and input.UserInputState == Enum.UserInputState.Begin then
+			if not isPress(input) or input.UserInputState ~= Enum.UserInputState.Begin then
+				return
+			end
+
+			if props.onPressBegan then
 				props.onPressBegan()
 			end
-		end,
-		[React.Event.InputEnded] = function(_, input: InputObject)
-			if props.onPressEnded and isPress(input) then
-				props.onPressEnded()
+
+			if props.onPressEnded then
+				onRelease(input, props.onPressEnded)
 			end
 		end,
 	}, {

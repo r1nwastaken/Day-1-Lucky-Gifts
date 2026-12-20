@@ -1,5 +1,6 @@
 --!strict
 
+const CameraController = require(script.CameraController)
 const CommandController = require(script.CommandController)
 const GiftController = require(script.GiftController)
 const GiftEffectsController = require(script.GiftEffectsController)
@@ -13,6 +14,7 @@ const TimerController = require(script.TimerController)
 
 -- First, because loading takes a while
 PreloadController.start()
+CameraController.start()
 GiftController.start()
 GiftEffectsController.start()
 GiftSoundController.start()
