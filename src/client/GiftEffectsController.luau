@@ -1,6 +1,5 @@
 --!strict
 
-const ContentProvider = game:GetService("ContentProvider")
 const ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 const Janitor = require(ReplicatedStorage.Packages.Janitor)
@@ -9,13 +8,13 @@ const Observers = require(ReplicatedStorage.Packages.Observers)
 const EffectImages = require(ReplicatedStorage.Shared.EffectImages)
 const GiftConfig = require(ReplicatedStorage.Shared.GiftConfig)
 const GiftData = require(ReplicatedStorage.Shared.GiftData)
+const OpeningController = require(script.Parent.OpeningController)
 const Types = require(ReplicatedStorage.Shared.Types)
 const createEmitter = require(script.Parent.utilities.createEmitter)
 const createFirework = require(script.Parent.effects.createFirework)
 const createHighlightFlash = require(script.Parent.effects.createHighlightFlash)
 const createOpeningBurst = require(script.Parent.effects.createOpeningBurst)
 const createTreeStar = require(script.Parent.effects.createTreeStar)
-const network = require(script.Parent.network)
 const observeCooldown = require(script.Parent.observeCooldown)
 
 const function setupGift(gift: Types.LuckyGift)
@@ -41,7 +40,7 @@ const function setupGift(gift: Types.LuckyGift)
 	janitor:Add(observeCooldown(gift, setSparkling(false), setSparkling(true)), true)
 
 	janitor:Add(
-		network.GiftOpened.On(function(opening)
+		OpeningController.onOpened(function(opening)
 			if opening.gift ~= gift then
 				return
 			end
@@ -67,19 +66,7 @@ const function setupGift(gift: Types.LuckyGift)
 	end
 end
 
--- Otherwise the first particles can be gone before their image is loaded.
-const function preloadImages()
-	const textures: { string } = {}
-
-	for _, image in EffectImages :: { [string]: EffectImages.EffectImage } do
-		table.insert(textures, image.texture)
-	end
-
-	ContentProvider:PreloadAsync(textures)
-end
-
 const function start()
-	task.spawn(preloadImages)
 	Observers.observeTag(GiftConfig.Tag, setupGift, { workspace })
 end
 

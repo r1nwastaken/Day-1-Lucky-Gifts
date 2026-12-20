@@ -161,30 +161,64 @@ local Queue: any = {
 
 local SerdesEvent = "?"
 local SerdesThread: thread?
-export type GiftOpening = { gift: Model, opener: Player, rarity: string, coins: number }
-function SerdesFunctions.WriteEVENT_GiftOpened(Value: { gift: Model, opener: Player, rarity: string, coins: number }): ()
-	-- Allocate BLOCK: 6 bytes
-	local BLOCK_START = Allocate(6)
+export type GiftOpening = { gift: Model, openerId: number, rarity: string, coins: number }
+function SerdesFunctions.WriteEVENT_GiftPrepared(Value: { gift: Model, openerId: number, rarity: string, coins: number, opensAt: number }): ()
+	-- Allocate BLOCK: 22 bytes
+	local BLOCK_START = Allocate(22)
 	buffer.writeu8(SendBuffer, BLOCK_START + 0, 0)
 	table.insert(SendInstances, Value.gift or Null)
-	table.insert(SendInstances, Value.opener or Null)
+	buffer.writef64(SendBuffer, BLOCK_START + 1, Value.openerId)
 	local Length = #Value.rarity
-	buffer.writeu8(SendBuffer, BLOCK_START + 1, Length)
+	buffer.writeu8(SendBuffer, BLOCK_START + 9, Length)
 	Allocate(Length)
 	buffer.writestring(SendBuffer, SendOffset, Value.rarity, Length)
-	buffer.writeu32(SendBuffer, BLOCK_START + 2, Value.coins)
+	buffer.writeu32(SendBuffer, BLOCK_START + 10, Value.coins)
+	buffer.writef64(SendBuffer, BLOCK_START + 14, Value.opensAt)
+end
+
+function SerdesFunctions.WriteEVENT_GiftCancelled(Value: { gift: Model, openerId: number }): ()
+	-- Allocate BLOCK: 9 bytes
+	local BLOCK_START = Allocate(9)
+	buffer.writeu8(SendBuffer, BLOCK_START + 0, 1)
+	table.insert(SendInstances, Value.gift or Null)
+	buffer.writef64(SendBuffer, BLOCK_START + 1, Value.openerId)
+end
+
+function SerdesFunctions.WriteEVENT_GiftOpened(Value: { gift: Model, openerId: number, rarity: string, coins: number }): ()
+	-- Allocate BLOCK: 14 bytes
+	local BLOCK_START = Allocate(14)
+	buffer.writeu8(SendBuffer, BLOCK_START + 0, 2)
+	table.insert(SendInstances, Value.gift or Null)
+	buffer.writef64(SendBuffer, BLOCK_START + 1, Value.openerId)
+	local Length = #Value.rarity
+	buffer.writeu8(SendBuffer, BLOCK_START + 9, Length)
+	Allocate(Length)
+	buffer.writestring(SendBuffer, SendOffset, Value.rarity, Length)
+	buffer.writeu32(SendBuffer, BLOCK_START + 10, Value.coins)
 end
 
 function SerdesFunctions.WriteEVENT_StateSynced(Value: any): ()
 	-- Allocate BLOCK: 1 bytes
 	local BLOCK_START = Allocate(1)
-	buffer.writeu8(SendBuffer, BLOCK_START + 0, 1)
+	buffer.writeu8(SendBuffer, BLOCK_START + 0, 3)
 	table.insert(SendInstances, if Value == nil then Null else Value)
 end
 
 if not RunService:IsRunning() then
 	local NOOP = function() end
 	local Returns = table.freeze({
+	GiftPrepared = {
+		Fire = NOOP,
+		FireAll = NOOP,
+		FireList = NOOP,
+		FireExcept = NOOP
+	},
+	GiftCancelled = {
+		Fire = NOOP,
+		FireAll = NOOP,
+		FireList = NOOP,
+		FireExcept = NOOP
+	},
 	GiftOpened = {
 		Fire = NOOP,
 		FireAll = NOOP,
@@ -283,13 +317,105 @@ end)
 local Returns = table.freeze({
 	StepReplication = StepReplication,
 
+	GiftPrepared = {
+		Fire = function(Player: Player, Value: { gift: Model, openerId: number, rarity: string, coins: number, opensAt: number }): ()
+			Load(PlayersMap[Player])
+			SerdesFunctions.WriteEVENT_GiftPrepared(Value)
+			PlayersMap[Player] = Save()
+		end,
+		FireAll = function(Value: { gift: Model, openerId: number, rarity: string, coins: number, opensAt: number }): ()
+			Load()
+			SerdesFunctions.WriteEVENT_GiftPrepared(Value)
+			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
+			for _, Player in Players:GetPlayers() do
+				Load(PlayersMap[Player])
+				local Position = Allocate(Size)
+				buffer.copy(SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #SendInstances + 1, SendInstances)
+				PlayersMap[Player] = Save()
+			end
+		end,
+		FireList = function(List: {Player}, Value: { gift: Model, openerId: number, rarity: string, coins: number, opensAt: number }): ()
+			Load()
+			SerdesFunctions.WriteEVENT_GiftPrepared(Value)
+			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
+			for _, Player in List do
+				Load(PlayersMap[Player])
+				local Position = Allocate(Size)
+				buffer.copy(SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #SendInstances + 1, SendInstances)
+				PlayersMap[Player] = Save()
+			end
+		end,
+		FireExcept = function(Except: Player, Value: { gift: Model, openerId: number, rarity: string, coins: number, opensAt: number }): ()
+			Load()
+			SerdesFunctions.WriteEVENT_GiftPrepared(Value)
+			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
+			for _, Player in Players:GetPlayers() do
+				if Player == Except then
+					continue
+				end
+				Load(PlayersMap[Player])
+				local Position = Allocate(Size)
+				buffer.copy(SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #SendInstances + 1, SendInstances)
+				PlayersMap[Player] = Save()
+			end
+		end,
+	},
+	GiftCancelled = {
+		Fire = function(Player: Player, Value: { gift: Model, openerId: number }): ()
+			Load(PlayersMap[Player])
+			SerdesFunctions.WriteEVENT_GiftCancelled(Value)
+			PlayersMap[Player] = Save()
+		end,
+		FireAll = function(Value: { gift: Model, openerId: number }): ()
+			Load()
+			SerdesFunctions.WriteEVENT_GiftCancelled(Value)
+			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
+			for _, Player in Players:GetPlayers() do
+				Load(PlayersMap[Player])
+				local Position = Allocate(Size)
+				buffer.copy(SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #SendInstances + 1, SendInstances)
+				PlayersMap[Player] = Save()
+			end
+		end,
+		FireList = function(List: {Player}, Value: { gift: Model, openerId: number }): ()
+			Load()
+			SerdesFunctions.WriteEVENT_GiftCancelled(Value)
+			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
+			for _, Player in List do
+				Load(PlayersMap[Player])
+				local Position = Allocate(Size)
+				buffer.copy(SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #SendInstances + 1, SendInstances)
+				PlayersMap[Player] = Save()
+			end
+		end,
+		FireExcept = function(Except: Player, Value: { gift: Model, openerId: number }): ()
+			Load()
+			SerdesFunctions.WriteEVENT_GiftCancelled(Value)
+			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
+			for _, Player in Players:GetPlayers() do
+				if Player == Except then
+					continue
+				end
+				Load(PlayersMap[Player])
+				local Position = Allocate(Size)
+				buffer.copy(SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #SendInstances + 1, SendInstances)
+				PlayersMap[Player] = Save()
+			end
+		end,
+	},
 	GiftOpened = {
-		Fire = function(Player: Player, Value: { gift: Model, opener: Player, rarity: string, coins: number }): ()
+		Fire = function(Player: Player, Value: { gift: Model, openerId: number, rarity: string, coins: number }): ()
 			Load(PlayersMap[Player])
 			SerdesFunctions.WriteEVENT_GiftOpened(Value)
 			PlayersMap[Player] = Save()
 		end,
-		FireAll = function(Value: { gift: Model, opener: Player, rarity: string, coins: number }): ()
+		FireAll = function(Value: { gift: Model, openerId: number, rarity: string, coins: number }): ()
 			Load()
 			SerdesFunctions.WriteEVENT_GiftOpened(Value)
 			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
@@ -301,7 +427,7 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireList = function(List: {Player}, Value: { gift: Model, opener: Player, rarity: string, coins: number }): ()
+		FireList = function(List: {Player}, Value: { gift: Model, openerId: number, rarity: string, coins: number }): ()
 			Load()
 			SerdesFunctions.WriteEVENT_GiftOpened(Value)
 			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
@@ -313,7 +439,7 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireExcept = function(Except: Player, Value: { gift: Model, opener: Player, rarity: string, coins: number }): ()
+		FireExcept = function(Except: Player, Value: { gift: Model, openerId: number, rarity: string, coins: number }): ()
 			Load()
 			SerdesFunctions.WriteEVENT_GiftOpened(Value)
 			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances

@@ -31,7 +31,8 @@ const GiftConfig = {
 	-- Attribute of a gift with the server time of its next opening
 	NextOpenAtAttribute = "NextOpenAt",
 
-	-- How often one player can fire the prompts of all gifts together, see RateLimiter
+	-- How often one player can fire the prompts of all gifts together, see RateLimiter.
+	-- Starting a hold has the same limit, counted apart.
 	RateLimit = {
 		-- Openings in a row
 		Capacity = 5,

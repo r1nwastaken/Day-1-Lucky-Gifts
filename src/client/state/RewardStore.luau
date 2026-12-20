@@ -18,19 +18,26 @@ local lastId = 0
 
 const rewards = Charm.atom({} :: Rewards)
 
-const function setReward(id: number, reward: Reward?)
-	const updated = table.clone(rewards())
-	updated[id] = reward :: any
+-- A gift shows one reward. When two players finish at the same moment, the one who was late sees their own reward
+-- first, and the real one replaces it.
+const function show(reward: Reward)
+	const updated: Rewards = {}
+
+	for id, shown in rewards() do
+		if shown.gift ~= reward.gift then
+			updated[id] = shown
+		end
+	end
+
+	lastId += 1
+	updated[lastId] = reward
 	rewards(updated)
 end
 
-const function show(reward: Reward)
-	lastId += 1
-	setReward(lastId, reward)
-end
-
 const function remove(id: number)
-	setReward(id, nil)
+	const updated = table.clone(rewards())
+	updated[id] = nil
+	rewards(updated)
 end
 
 return {

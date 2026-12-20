@@ -1,11 +1,37 @@
 option ServerOutput = "../src/server/network.luau"
 option ClientOutput = "../src/client/network.luau"
 
+-- Openers are sent as ids: a player who has left arrives as nil, and the client can't read the event then
 struct GiftOpening {
 	gift: Instance(Model),
-	opener: Instance(Player),
+	openerId: f64,
 	rarity: string(1..20),
 	coins: u32,
+}
+
+-- A player has started to hold a prompt: the reward they get if they finish, and the server time when that happens
+event GiftPrepared {
+	From: Server,
+	Type: Reliable,
+	Call: ManySync,
+	Data: struct {
+		gift: Instance(Model),
+		openerId: f64,
+		rarity: string(1..20),
+		coins: u32,
+		opensAt: f64,
+	},
+}
+
+-- The player has let go
+event GiftCancelled {
+	From: Server,
+	Type: Reliable,
+	Call: ManySync,
+	Data: struct {
+		gift: Instance(Model),
+		openerId: f64,
+	},
 }
 
 event GiftOpened {

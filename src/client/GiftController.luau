@@ -1,5 +1,6 @@
 --!strict
 
+const Players = game:GetService("Players")
 const ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 const Janitor = require(ReplicatedStorage.Packages.Janitor)
@@ -9,11 +10,12 @@ const AnimationController = require(script.Parent.AnimationController)
 const GiftConfig = require(ReplicatedStorage.Shared.GiftConfig)
 const GiftIdle = require(script.Parent.animations.GiftIdle)
 const GiftShake = require(script.Parent.animations.GiftShake)
+const OpeningController = require(script.Parent.OpeningController)
+const PromptStore = require(script.Parent.state.PromptStore)
 const Types = require(ReplicatedStorage.Shared.Types)
 const createLidLaunch = require(script.Parent.animations.createLidLaunch)
 const createPoseRig = require(script.Parent.utilities.createPoseRig)
 const createRibbonSnap = require(script.Parent.animations.createRibbonSnap)
-const network = require(script.Parent.network)
 
 -- The part that holds the prompt stays still, otherwise the prompt UI would jump together with the gift.
 const function getVisibleParts(gift: Types.LuckyGift): { BasePart }
@@ -91,19 +93,28 @@ const function setupGift(gift: Types.LuckyGift)
 	)
 
 	janitor:Add(
-		network.GiftOpened.On(function(opening)
-			if opening.gift == gift then
-				isShaking = false
-				AnimationController.play(gift, function(playTween)
-					GiftShake.settle(playTween, rig)
-				end)
-				AnimationController.play(ribbon, ribbonSnap.play)
-				AnimationController.play(lid, function(playTween)
-					lidLaunch.play(playTween)
-					-- The gift stays still until it is whole again
-					AnimationController.play(gift, bob)
-				end)
+		OpeningController.onOpened(function(opening)
+			if opening.gift ~= gift then
+				return
 			end
+
+			isShaking = false
+
+			-- The server disables the prompt a moment later. The others wait for that, because their opening can turn
+			-- out to be cancelled, and then the prompt has to stay.
+			if opening.openerId == Players.LocalPlayer.UserId then
+				PromptStore.hide(prompt)
+			end
+
+			AnimationController.play(gift, function(playTween)
+				GiftShake.settle(playTween, rig)
+			end)
+			AnimationController.play(ribbon, ribbonSnap.play)
+			AnimationController.play(lid, function(playTween)
+				lidLaunch.play(playTween)
+				-- The gift stays still until it is whole again
+				AnimationController.play(gift, bob)
+			end)
 		end),
 		true
 	)
