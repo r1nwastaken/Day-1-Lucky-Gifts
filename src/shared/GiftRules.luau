@@ -33,12 +33,22 @@ const function rollRarity(rarities: { GiftData.Rarity }, rng: Rng): GiftData.Rar
 	return rarities[#rarities]
 end
 
+-- The rarity of the next gift, and what is forced after it: a forced rarity works once, then the weights decide again.
+const function nextRarity(
+	rarities: { GiftData.Rarity },
+	forced: GiftData.Rarity?,
+	rng: Rng
+): (GiftData.Rarity, GiftData.Rarity?)
+	return forced or rollRarity(rarities, rng), nil
+end
+
 const function rollCoins(coins: NumberRange, rng: Rng): number
 	return coins.Min + math.floor(rng() * (coins.Max - coins.Min + 1))
 end
 
 return {
 	canOpen = canOpen,
+	nextRarity = nextRarity,
 	rollCoins = rollCoins,
 	rollRarity = rollRarity,
 }

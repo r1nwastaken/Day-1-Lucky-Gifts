@@ -12,6 +12,14 @@ const GiftConfig = {
 	-- Attribute of a gift with the server time of its next opening
 	NextOpenAtAttribute = "NextOpenAt",
 
+	-- How often one player can fire the prompts of all gifts together, see RateLimiter
+	RateLimit = {
+		-- Openings in a row
+		Capacity = 5,
+		-- Openings per second after that
+		RefillRate = 1,
+	},
+
 	-- The gift hops from side to side while the prompt is held
 	ShakeAnimation = {
 		-- Strength of the first hop, the last one has 1

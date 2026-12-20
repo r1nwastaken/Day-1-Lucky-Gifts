@@ -12,3 +12,6 @@ assets:
 
 network:
     blink network/network -y
+
+test:
+    jest-roblox-cli

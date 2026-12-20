@@ -14,6 +14,8 @@ ReactCharm = "littensy/react-charm@0.4.1"
 Ripple = "littensy/ripple@0.10.2"
 Observers = "sleitnick/observers@^1.0.0"
 Janitor = "howmanysmall/janitor@^1.17.0"
+Conch = "alicesaidhi/conch@0.4.0"
+ConchUI = "alicesaidhi/conch-ui@0.4.0"
 
 [dev-dependencies]
 Jest = "roblox/jest@3.21.0"
