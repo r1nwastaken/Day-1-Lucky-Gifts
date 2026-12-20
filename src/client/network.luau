@@ -164,24 +164,55 @@ Events.Reliable[0] = {}
 Queue.Reliable[0] = table.create(256)
 Events.Reliable[1] = {}
 Queue.Reliable[1] = table.create(256)
-export type GiftOpening = { gift: Model, opener: Player, rarity: string, coins: number }
-function SerdesFunctions.ReadEVENT_GiftOpened(): ({ gift: Model, opener: Player, rarity: string, coins: number })
-	-- Read BLOCK: 5 bytes
-	local BLOCK_START = Read(5)
+Events.Reliable[2] = {}
+Queue.Reliable[2] = table.create(256)
+Events.Reliable[3] = {}
+Queue.Reliable[3] = table.create(256)
+export type GiftOpening = { gift: Model, openerId: number, rarity: string, coins: number }
+function SerdesFunctions.ReadEVENT_GiftPrepared(): ({ gift: Model, openerId: number, rarity: string, coins: number, opensAt: number })
+	-- Read BLOCK: 21 bytes
+	local BLOCK_START = Read(21)
 	local Value = {} :: any
 	RecieveInstanceCursor += 1
 	Value.gift = RecieveInstances[RecieveInstanceCursor]
 	if typeof(Value.gift) ~= "Instance" then error(`Expected an Instance, got {typeof(Value.gift)} instead.`) end
 	if not Value.gift:IsA("Model") then error(`Expected an Instance of type "Model", got "{Value.gift.ClassName}" instead.`) end
-	RecieveInstanceCursor += 1
-	Value.opener = RecieveInstances[RecieveInstanceCursor]
-	if typeof(Value.opener) ~= "Instance" then error(`Expected an Instance, got {typeof(Value.opener)} instead.`) end
-	if not Value.opener:IsA("Player") then error(`Expected an Instance of type "Player", got "{Value.opener.ClassName}" instead.`) end
-	local Length = buffer.readu8(RecieveBuffer, BLOCK_START + 0)
+	Value.openerId = buffer.readf64(RecieveBuffer, BLOCK_START + 0)
+	local Length = buffer.readu8(RecieveBuffer, BLOCK_START + 8)
 	Value.rarity = buffer.readstring(RecieveBuffer, Read(Length), Length)
 	if #Value.rarity < 1 then error(`Expected length of "Value.rarity" to be larger than or equal to 1, got {#Value.rarity} instead.`) end
 	if #Value.rarity > 20 then error(`Expected length of "Value.rarity" to be smaller than or equal to  20, got {#Value.rarity} instead.`) end
-	Value.coins = buffer.readu32(RecieveBuffer, BLOCK_START + 1)
+	Value.coins = buffer.readu32(RecieveBuffer, BLOCK_START + 9)
+	Value.opensAt = buffer.readf64(RecieveBuffer, BLOCK_START + 13)
+	return Value
+end
+
+function SerdesFunctions.ReadEVENT_GiftCancelled(): ({ gift: Model, openerId: number })
+	-- Read BLOCK: 8 bytes
+	local BLOCK_START = Read(8)
+	local Value = {} :: any
+	RecieveInstanceCursor += 1
+	Value.gift = RecieveInstances[RecieveInstanceCursor]
+	if typeof(Value.gift) ~= "Instance" then error(`Expected an Instance, got {typeof(Value.gift)} instead.`) end
+	if not Value.gift:IsA("Model") then error(`Expected an Instance of type "Model", got "{Value.gift.ClassName}" instead.`) end
+	Value.openerId = buffer.readf64(RecieveBuffer, BLOCK_START + 0)
+	return Value
+end
+
+function SerdesFunctions.ReadEVENT_GiftOpened(): ({ gift: Model, openerId: number, rarity: string, coins: number })
+	-- Read BLOCK: 13 bytes
+	local BLOCK_START = Read(13)
+	local Value = {} :: any
+	RecieveInstanceCursor += 1
+	Value.gift = RecieveInstances[RecieveInstanceCursor]
+	if typeof(Value.gift) ~= "Instance" then error(`Expected an Instance, got {typeof(Value.gift)} instead.`) end
+	if not Value.gift:IsA("Model") then error(`Expected an Instance of type "Model", got "{Value.gift.ClassName}" instead.`) end
+	Value.openerId = buffer.readf64(RecieveBuffer, BLOCK_START + 0)
+	local Length = buffer.readu8(RecieveBuffer, BLOCK_START + 8)
+	Value.rarity = buffer.readstring(RecieveBuffer, Read(Length), Length)
+	if #Value.rarity < 1 then error(`Expected length of "Value.rarity" to be larger than or equal to 1, got {#Value.rarity} instead.`) end
+	if #Value.rarity > 20 then error(`Expected length of "Value.rarity" to be smaller than or equal to  20, got {#Value.rarity} instead.`) end
+	Value.coins = buffer.readu32(RecieveBuffer, BLOCK_START + 9)
 	return Value
 end
 
@@ -194,6 +225,12 @@ end
 if not RunService:IsRunning() then
 	local NOOP = function() end
 	local Returns = table.freeze({
+	GiftPrepared = {
+		On = NOOP
+	},
+	GiftCancelled = {
+		On = NOOP
+	},
 	GiftOpened = {
 		On = NOOP
 	},
@@ -243,30 +280,56 @@ Reliable.OnClientEvent:Connect(function(Buffer: buffer, Instances: {Instance})
 		local BLOCK_START = Read(1)
 		local Index = buffer.readu8(RecieveBuffer, BLOCK_START + 0)
 		if Index == 0 then
-			local Value: { gift: Model, opener: Player, rarity: string, coins: number } = SerdesFunctions.ReadEVENT_GiftOpened()
+			local Value: { gift: Model, openerId: number, rarity: string, coins: number, opensAt: number } = SerdesFunctions.ReadEVENT_GiftPrepared()
 			if #Events.Reliable[0] > 0 then
 				for _, Listener in Events.Reliable[0] do
-					SerdesEvent = "GiftOpened"
+					SerdesEvent = "GiftPrepared"
 					Listener(Value)
 				end
 			else
 				if #Queue.Reliable[0] > 256 then
-					warn("[Blink]: Event queue of \"GiftOpened\" exceeded 256, did you forget to implement a listener?")
+					warn("[Blink]: Event queue of \"GiftPrepared\" exceeded 256, did you forget to implement a listener?")
 				end
 				table.insert(Queue.Reliable[0], {Value} :: {any})
 			end
 		elseif Index == 1 then
-			local Value: any = SerdesFunctions.ReadEVENT_StateSynced()
+			local Value: { gift: Model, openerId: number } = SerdesFunctions.ReadEVENT_GiftCancelled()
 			if #Events.Reliable[1] > 0 then
 				for _, Listener in Events.Reliable[1] do
-					SerdesEvent = "StateSynced"
+					SerdesEvent = "GiftCancelled"
 					Listener(Value)
 				end
 			else
 				if #Queue.Reliable[1] > 256 then
-					warn("[Blink]: Event queue of \"StateSynced\" exceeded 256, did you forget to implement a listener?")
+					warn("[Blink]: Event queue of \"GiftCancelled\" exceeded 256, did you forget to implement a listener?")
 				end
 				table.insert(Queue.Reliable[1], {Value} :: {any})
+			end
+		elseif Index == 2 then
+			local Value: { gift: Model, openerId: number, rarity: string, coins: number } = SerdesFunctions.ReadEVENT_GiftOpened()
+			if #Events.Reliable[2] > 0 then
+				for _, Listener in Events.Reliable[2] do
+					SerdesEvent = "GiftOpened"
+					Listener(Value)
+				end
+			else
+				if #Queue.Reliable[2] > 256 then
+					warn("[Blink]: Event queue of \"GiftOpened\" exceeded 256, did you forget to implement a listener?")
+				end
+				table.insert(Queue.Reliable[2], {Value} :: {any})
+			end
+		elseif Index == 3 then
+			local Value: any = SerdesFunctions.ReadEVENT_StateSynced()
+			if #Events.Reliable[3] > 0 then
+				for _, Listener in Events.Reliable[3] do
+					SerdesEvent = "StateSynced"
+					Listener(Value)
+				end
+			else
+				if #Queue.Reliable[3] > 256 then
+					warn("[Blink]: Event queue of \"StateSynced\" exceeded 256, did you forget to implement a listener?")
+				end
+				table.insert(Queue.Reliable[3], {Value} :: {any})
 			end
 		end
 	end
@@ -293,8 +356,8 @@ end)
 local Returns = table.freeze({
 	StepReplication = StepReplication,
 
-	GiftOpened = {
-		On = function(Listener: (Value: { gift: Model, opener: Player, rarity: string, coins: number }) -> ()): () -> ()
+	GiftPrepared = {
+		On = function(Listener: (Value: { gift: Model, openerId: number, rarity: string, coins: number, opensAt: number }) -> ()): () -> ()
 			table.insert(Events.Reliable[0], Listener)
 			for Index, Arguments in Queue.Reliable[0] do
 				Listener(table.unpack(Arguments))
@@ -308,8 +371,8 @@ local Returns = table.freeze({
 			end
 		end
 	},
-	StateSynced = {
-		On = function(Listener: (Value: any) -> ()): () -> ()
+	GiftCancelled = {
+		On = function(Listener: (Value: { gift: Model, openerId: number }) -> ()): () -> ()
 			table.insert(Events.Reliable[1], Listener)
 			for Index, Arguments in Queue.Reliable[1] do
 				Listener(table.unpack(Arguments))
@@ -319,6 +382,36 @@ local Returns = table.freeze({
 				local Index = table.find(Events.Reliable[1], Listener)
 				if Index ~= nil then
 					table.remove(Events.Reliable[1], Index)
+				end
+			end
+		end
+	},
+	GiftOpened = {
+		On = function(Listener: (Value: { gift: Model, openerId: number, rarity: string, coins: number }) -> ()): () -> ()
+			table.insert(Events.Reliable[2], Listener)
+			for Index, Arguments in Queue.Reliable[2] do
+				Listener(table.unpack(Arguments))
+			end
+			Queue.Reliable[2] = {}
+			return function (): ()
+				local Index = table.find(Events.Reliable[2], Listener)
+				if Index ~= nil then
+					table.remove(Events.Reliable[2], Index)
+				end
+			end
+		end
+	},
+	StateSynced = {
+		On = function(Listener: (Value: any) -> ()): () -> ()
+			table.insert(Events.Reliable[3], Listener)
+			for Index, Arguments in Queue.Reliable[3] do
+				Listener(table.unpack(Arguments))
+			end
+			Queue.Reliable[3] = {}
+			return function (): ()
+				local Index = table.find(Events.Reliable[3], Listener)
+				if Index ~= nil then
+					table.remove(Events.Reliable[3], Index)
 				end
 			end
 		end

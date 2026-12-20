@@ -10,6 +10,7 @@ export type EffectImage = {
 
 const FIREWORK: EffectImage = { texture = Assets.images["firework lucky gift"], scale = 3 }
 const SPARKLE: EffectImage = { texture = Assets.images["sparkle lucky gift ui"], scale = 1.6 }
+const STAR: EffectImage = { texture = Assets.images["lucky gift ready state"], scale = 0 }
 
 return {
 	Coin = { texture = Assets.images.coin, scale = 1 } :: EffectImage,
@@ -18,6 +19,6 @@ return {
 
 	-- These have no drawing of their own yet and borrow one
 	Confetti = SPARKLE,
-	Rays = FIREWORK,
+	Rays = STAR,
 	Snowflake = FIREWORK,
 }
