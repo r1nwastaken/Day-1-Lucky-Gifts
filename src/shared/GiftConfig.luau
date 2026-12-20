@@ -92,6 +92,33 @@ const GiftConfig = {
 		SettleTime = 0.8,
 	},
 
+	-- The camera glides to the side of the player and the gift while the prompt is held, and back when it ends
+	HoldCamera = {
+		-- Degrees; a narrow one looks more like a film
+		FieldOfView = 45,
+		-- Studs from the focus at the end of the hold; farther if the player and the gift don't fit on the screen
+		Distance = 11,
+		-- How much farther the camera starts, it slowly moves in during the hold
+		StartScale = 1.3,
+		-- Degrees around the player and the gift: 90 is exactly from the side, 0 is from behind the player.
+		-- The camera takes the first one that it can reach without going through anything.
+		Angles = { 90, 75, 60, 45, 30 },
+		-- Degrees above the horizon
+		Elevation = 8,
+		-- What the camera looks at: 0 is the player, 1 is the gift
+		GiftFocus = 0.55,
+		-- Studs that stay free on the screen next to the player and the gift
+		Margin = 3.5,
+		-- Studs that stay free around the camera
+		CameraRadius = 1,
+
+		-- Going to the side, going back after the hold, and moving in: a higher frequency is faster.
+		-- No overshoot with a dampingRatio of 1.
+		BlendSpring = { frequency = 0.55, dampingRatio = 1 },
+		ReturnSpring = { frequency = 1.1, dampingRatio = 1 },
+		PushSpring = { frequency = 0.3, dampingRatio = 1 },
+	},
+
 	-- The lid with the bow shoots up once the gift opens, falls down next to it, fades out and comes back.
 	-- All of it takes 2 * LaunchSpeed / Gravity + RestTime + FadeOutTime + FadeInTime seconds.
 	LidAnimation = {
