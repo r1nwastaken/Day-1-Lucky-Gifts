@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: CompeyDev/setup-rokit@b6ae4cc687c3e594f679977282191d4719daaf17 # v0.2.2
+        with:
+          cache: true
+
+      - name: StyLua
+        run: stylua --check src scripts jest.config.luau
+
+      - name: selene
+        run: selene src scripts jest.config.luau
+
+      - name: Install packages
+        run: wally install
+
+      - name: Type check
+        # The type definitions have to match the luau-lsp version in rokit.toml
+        run: |
+          version=$(sed -n 's/^luau-lsp = .*@\(.*\)"$/\1/p' rokit.toml)
+          curl -fsSL -o globalTypes.d.luau "https://raw.githubusercontent.com/JohnnyMorganz/luau-lsp/$version/scripts/globalTypes.d.luau"
+          rojo sourcemap dev.project.json --include-non-scripts -o sourcemap.json
+          luau-lsp analyze --sourcemap=sourcemap.json --definitions=@roblox=globalTypes.d.luau \
+            --flag:LuauSolverV2=true --ignore='**/Packages/**' --ignore='**/DevPackages/**' --ignore='**/network.luau' src
+
+      - name: Rojo build
+        run: |
+          rojo build dev.project.json -o build/dev.rbxl
+          rojo build prod.project.json -o build/prod.rbxl
+
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Runs share one test place, so only one at a time
+    concurrency:
+      group: open-cloud-tests
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: CompeyDev/setup-rokit@b6ae4cc687c3e594f679977282191d4719daaf17 # v0.2.2
+        with:
+          cache: true
+
+      - name: Install packages
+        run: wally install
+
+      - name: Jest
+        run: jest-roblox-cli --backend open-cloud --verbose --outputFile test-results.json
+        env:
+          ROBLOX_OPEN_CLOUD_API_KEY: ${{ secrets.ROBLOX_OPEN_CLOUD_API_KEY }}
+          ROBLOX_UNIVERSE_ID: ${{ vars.ROBLOX_UNIVERSE_ID }}
+          ROBLOX_PLACE_ID: ${{ vars.ROBLOX_PLACE_ID }}
+
+      - name: Count passing tests
+        id: count
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && hashFiles('test-results.json') != '' }}
+        run: |
+          jq -r '"passed=\(.numPassedTests)", "color=\(if .success then "brightgreen" else "red" end)"' test-results.json >> "$GITHUB_OUTPUT"
+
+      - name: Update the badge
+        if: ${{ !cancelled() && steps.count.outputs.passed != '' }}
+        uses: Schneegans/dynamic-badges-action@28b0fa8bdeb46170ac397105ece0c1fe58f68910 # v1.9.0
+        with:
+          auth: ${{ secrets.GIST_TOKEN }}
+          gistID: c709d5365b3cf8035acda684f71b1ef2
+          filename: lucky-gifts-tests.json
+          label: tests
+          message: ${{ steps.count.outputs.passed }} passing
+          color: ${{ steps.count.outputs.color }}
