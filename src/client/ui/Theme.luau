@@ -43,6 +43,13 @@ const Theme = {
 	CornerRadius = UDim.new(0.3, 0),
 	MinTextSize = 9,
 
+	-- A number that went up: how big it gets, the seconds it takes, and how it comes back
+	Bounce = {
+		Scale = 1.2,
+		RiseTime = 0.08,
+		Spring = { frequency = 3, dampingRatio = 0.4 } :: useSpring.SpringOptions,
+	},
+
 	Springs = {
 		-- Numbers counting up: a lower frequency is slower
 		Count = { frequency = 0.5, dampingRatio = 1 } :: useSpring.SpringOptions,

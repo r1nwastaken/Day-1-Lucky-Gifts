@@ -4,9 +4,11 @@ const ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 const React = require(ReplicatedStorage.Packages.React)
 
+const CoinIcon = require(script.Parent.CoinIcon)
 const Theme = require(script.Parent.Parent.Theme)
 const UIComponents = require(script.Parent.ui)
 const formatNumber = require(ReplicatedStorage.Shared.utilities.formatNumber)
+const useBounce = require(script.Parent.Parent.utilities.useBounce)
 const useFlipbook = require(script.Parent.Parent.utilities.useFlipbook)
 const useSpring = require(script.Parent.Parent.utilities.useSpring)
 
@@ -23,27 +25,26 @@ const SPIN = Theme.CoinSpin
 
 export type Props = {
 	coins: number,
+	-- Gets the image of the coin, so that flying coins know where to land
+	iconRef: any?,
 }
 
 const function CoinCounter(props: Props)
 	const count = useSpring(props.coins, props.coins, Theme.Springs.Count)
 	const frame = useFlipbook(SPIN.FrameCount, SPIN.FramesPerSecond, SPIN.Spins, props.coins)
+	const bounce = useBounce(props.coins)
 
 	return e("Frame", {
+		AnchorPoint = Vector2.new(0, 0.5),
 		BackgroundTransparency = 1,
+		Position = UDim2.fromScale(0, 0.5),
 		Size = UDim2.fromScale(1, 1),
 	}, {
 		AspectRatio = e("UIAspectRatioConstraint", { AspectRatio = ASPECT_RATIO }),
-		Icon = e("ImageLabel", {
-			BackgroundTransparency = 1,
-			Image = Theme.Images.Coin,
-			ImageRectOffset = frame:map(function(index: number)
-				return Vector2.new((index - 1) * SPIN.FrameSize.X, 0)
-			end),
-			ImageRectSize = SPIN.FrameSize,
-			-- Keeps the pixel art sharp
-			ResampleMode = Enum.ResamplerMode.Pixelated,
-			ScaleType = Enum.ScaleType.Fit,
+		Bounce = e("UIScale", { Scale = bounce }),
+		Icon = e(CoinIcon, {
+			frame = frame,
+			ref = props.iconRef,
 			Size = UDim2.fromScale(ICON_WIDTH, 1),
 		}),
 		Amount = e(Label, {

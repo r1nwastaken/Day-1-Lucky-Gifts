@@ -126,6 +126,37 @@ const GiftConfig = {
 		SwayScale = 0.04,
 	},
 
+	-- Coins that fly from the gift to the coin counter of the player who opened it
+	FlyingCoins = {
+		Count = 12,
+		-- Openings that can have their coins in the air at once, for the size of the pool
+		MaxFlights = 2,
+
+		-- Seconds the first coin flies, and how much later each next one arrives
+		FlyTime = 0.9,
+		Stagger = 0.05,
+
+		-- Part of the flight in which the coins burst out of the gift, and how far, relative to the screen
+		BurstPart = 0.4,
+		BurstDistance = NumberRange.new(0.04, 0.14),
+
+		-- Relative to the height of the screen, then how small a coin gets on the way
+		Size = 0.07,
+		EndScale = 0.7,
+		-- Full turns of a coin during the flight
+		Spins = 3,
+	},
+
+	-- Hangs over a gift
+	Timer = {
+		-- Studs
+		Size = Vector2.new(4.5, 1.2),
+		-- Studs above the prompt: over the prompt card when the gift is ready, and under the reward label while it isn't
+		ReadyOffset = 2.6,
+		CooldownOffset = 0.8,
+		MaxDistance = 60,
+	},
+
 	PromptAnimation = {
 		-- Card size at the end of the hold, 1 is the normal size
 		EndScale = 1.5,
