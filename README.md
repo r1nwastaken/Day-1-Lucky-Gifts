@@ -2,20 +2,7 @@
 
 # Day 1: Lucky Gifts
 
-A small Roblox gift-opening game, day 1 of 31. Hold **E** at a gift: it shakes, the ribbons snap, the lid flies off and
-you get coins. Then the gift cools down for 10 seconds.
-
-| Rarity | Chance | Coins |
-|---|---|---|
-| Common | 60% | 10-25 |
-| Rare | 28% | 40-80 |
-| Epic | 10% | 120-200 |
-| Legendary | 2% | 500-750 |
-
 ## Get it running
-
-You need [Git](https://git-scm.com) with [Git LFS](https://git-lfs.com), [Rokit](https://github.com/rojo-rbx/rokit),
-and Roblox Studio with the [Rojo](https://rojo.space/docs) plugin.
 
 ```bash
 git lfs install
@@ -25,22 +12,6 @@ rokit install
 wally install
 just dev
 ```
-
-If the clone fails with an "active `post-checkout` hook" error, update Git: version 2.45.1 has that bug.
-
-Open `build/dev.rbxl` in Studio, run `just serve` and connect with the Rojo plugin.
-
-**The map isn't in the repo**, so this place has all the code but no gifts yet. To add one:
-
-1. Import the model from `assets_raw/blender/lucky_gift.blend` (export it from Blender first).
-2. Make it a `Model` with these anchored MeshParts: `Bow`, `Box`, `BoxInside`, `Lid`, `LidInside`, `RibbonBack`,
-   `RibbonFront`, `RibbonLeft`, `RibbonRight`, `RibbonLid`.
-3. Add an anchored part named `prompt` with a `ProximityPrompt` in it, and set its `Style` to `Custom`.
-4. Give the model the tag `Gift` and put it in the Workspace.
-
-Optional: a part named `FestiveTreeStar` on top of a tree gets the flying star of a legendary gift.
-
-To save coins, publish the place and turn on Studio access to API services in the game settings.
 
 ## Assets
 
