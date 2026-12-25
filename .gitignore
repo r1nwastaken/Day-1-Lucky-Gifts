@@ -1,5 +1,5 @@
 *.rbxl
-!/build/place-model.rbxl
+!/build/map.rbxl
 *.rbxlx
 *.rbxm
 *.rbxmx
