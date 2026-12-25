@@ -13,6 +13,8 @@ wally install
 just dev
 ```
 
+Open `build/map.rbxl` in Studio, run `just serve` and connect with the Rojo plugin.
+
 ## Assets
 
 | Where | What |
