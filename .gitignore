@@ -1,4 +1,5 @@
 *.rbxl
+!/build/map.rbxl
 *.rbxlx
 *.rbxm
 *.rbxmx
