@@ -108,7 +108,13 @@ const function showGift(shot: createCameraShot.CameraShot, gift: Types.LuckyGift
 
 		-- The camera moves in while it is still on its way, so it stays between these two lines
 		if isFree(cameraPosition, from, pathParams) and isFree(cameraPosition, to, pathParams) then
-			shot.show(from, to, focus)
+			shot.show({
+				from = from,
+				to = to,
+				focus = focus,
+				sightTarget = giftPosition,
+				sightParams = sightParams,
+			})
 			return
 		end
 	end
@@ -122,6 +128,7 @@ const function start()
 		blendSpring = CONFIG.BlendSpring :: createCameraShot.SpringOptions,
 		returnSpring = CONFIG.ReturnSpring :: createCameraShot.SpringOptions,
 		moveSpring = CONFIG.PushSpring :: createCameraShot.SpringOptions,
+		sightGap = CONFIG.CameraRadius,
 	})
 
 	Observers.observeTag(GiftConfig.Tag, function(gift: Types.LuckyGift)

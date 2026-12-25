@@ -5,6 +5,8 @@ const RunService = game:GetService("RunService")
 
 const Ripple = require(ReplicatedStorage.Packages.Ripple)
 
+const UserGameSettings = UserSettings():GetService("UserGameSettings")
+
 const RESTORE_STEP = "CameraShotRestore"
 const APPLY_STEP = "CameraShotApply"
 
@@ -14,6 +16,18 @@ type View = {
 	camera: Camera,
 	cframe: CFrame,
 	fieldOfView: number,
+	rotationType: Enum.RotationType,
+}
+
+export type Shot = {
+	-- The camera looks at `focus` while it moves from `from` to `to`
+	from: Vector3,
+	to: Vector3,
+	focus: Vector3,
+	-- Stays in sight: when something gets in between, the camera moves towards it, so it stays at the same place on
+	-- the screen. `sightParams` say what can get in between.
+	sightTarget: Vector3,
+	sightParams: RaycastParams,
 }
 
 export type Options = {
@@ -25,11 +39,13 @@ export type Options = {
 	returnSpring: SpringOptions,
 	-- How the camera moves within the shot
 	moveSpring: SpringOptions,
+	-- Studs between the camera and whatever gets in the way of the sight target
+	sightGap: number,
 }
 
 export type CameraShot = {
-	-- Looks at `focus` while it moves from `from` to `to`. During another shot it goes on from where it is.
-	show: (from: Vector3, to: Vector3, focus: Vector3) -> (),
+	-- During another shot the camera goes on from where it is
+	show: (shot: Shot) -> (),
 	-- Goes back to the player's view
 	release: () -> (),
 }
@@ -41,6 +57,7 @@ const function createCameraShot(options: Options): CameraShot
 	const position = Ripple.createSpring(Vector3.zero, options.moveSpring)
 	const focus = Ripple.createSpring(Vector3.zero, options.moveSpring)
 	local isRunning = false
+	local current: Shot? = nil
 	-- What the camera scripts have set this frame
 	local playerView: View? = nil
 
@@ -49,13 +66,29 @@ const function createCameraShot(options: Options): CameraShot
 		if playerView then
 			playerView.camera.CFrame = playerView.cframe
 			playerView.camera.FieldOfView = playerView.fieldOfView
+			UserGameSettings.RotationType = playerView.rotationType
 			playerView = nil
 		end
 	end
 
+	-- Moves the camera towards the sight target, as far as something is in the way, times `amount`
+	const function keepInSight(cframe: CFrame, shot: Shot, amount: number): CFrame
+		const offset = cframe.Position - shot.sightTarget
+		const result = workspace:Raycast(shot.sightTarget, offset, shot.sightParams)
+
+		if not result then
+			return cframe
+		end
+
+		const free = shot.sightTarget + offset.Unit * math.max(0, result.Distance - options.sightGap)
+
+		return cframe.Rotation + cframe.Position:Lerp(free, amount)
+	end
+
 	const function applyShot(deltaTime: number)
 		const alpha = weight:step(deltaTime)
-		const shot = CFrame.lookAt(position:step(deltaTime), focus:step(deltaTime))
+		const shotCFrame = CFrame.lookAt(position:step(deltaTime), focus:step(deltaTime))
+		const shot = current :: Shot
 
 		if weight:idle() and weight:getGoal() == 0 then
 			isRunning = false
@@ -65,20 +98,32 @@ const function createCameraShot(options: Options): CameraShot
 		end
 
 		const camera = workspace.CurrentCamera :: Camera
-		const view: View = { camera = camera, cframe = camera.CFrame, fieldOfView = camera.FieldOfView }
+		const view: View = {
+			camera = camera,
+			cframe = camera.CFrame,
+			fieldOfView = camera.FieldOfView,
+			rotationType = UserGameSettings.RotationType,
+		}
+		-- While it is shown it is in sight all the time. On the way back it gives way to the player's view bit by bit,
+		-- so that the end has no jump.
+		const sight = if weight:getGoal() == 1 then 1 else alpha
 
 		playerView = view
-		camera.CFrame = view.cframe:Lerp(shot, alpha)
+		camera.CFrame = keepInSight(view.cframe:Lerp(shotCFrame, alpha), shot, sight)
 		camera.FieldOfView = math.lerp(view.fieldOfView, options.fieldOfView, alpha)
+		-- In shift lock the character turns to where the camera looks, and would spin after the shot
+		UserGameSettings.RotationType = Enum.RotationType.MovementRelative
 	end
 
 	return {
-		show = function(from: Vector3, to: Vector3, target: Vector3)
+		show = function(shot: Shot)
+			current = shot
+
 			if not isRunning then
 				isRunning = true
-				position:setPosition(from)
+				position:setPosition(shot.from)
 				position:halt()
-				focus:setPosition(target)
+				focus:setPosition(shot.focus)
 				focus:halt()
 
 				const cameraPriority = Enum.RenderPriority.Camera.Value
@@ -86,8 +131,8 @@ const function createCameraShot(options: Options): CameraShot
 				RunService:BindToRenderStep(APPLY_STEP, cameraPriority + 1, applyShot)
 			end
 
-			position:setGoal(to)
-			focus:setGoal(target)
+			position:setGoal(shot.to)
+			focus:setGoal(shot.focus)
 			weight:setGoal(1, options.blendSpring)
 		end,
 		release = function()
